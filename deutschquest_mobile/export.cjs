@@ -1,5 +1,5 @@
 "use strict"
-const fs=require("fs"),dir="../DeutschQuest/dist/",read=x=>fs.readFileSync(dir+x+".js","utf8")
+const fs=require("fs"),dir="../course_inputs/dist/",read=x=>fs.readFileSync(dir+x+".js","utf8")
 const s=read("studio")
 const {grammar,lessons,transfers,formats,advancedSections,beginnerSections,productionSections,paper}=eval(["grammar","course","papers","advanced","beginner","production"].map(read).join("\n;\n")+"\n;"+s.slice(s.indexOf("const transfers"),s.indexOf("function hardMode"))+";({grammar,lessons,transfers,formats,advancedSections,beginnerSections,productionSections,paper})")
 const fresh=[

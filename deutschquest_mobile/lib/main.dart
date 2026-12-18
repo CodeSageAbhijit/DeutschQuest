@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:cryptography/cryptography.dart' as crypto;
+
 import 'dart:math' as math;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,6 +28,8 @@ import 'package:path_provider/path_provider.dart';
 
 part 'cloud_panel.dart';
 part 'games.dart';
+part 'accounts.dart';
+part 'journey.dart';
 
 typedef C = ffi.Int32 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32);
 typedef Eval = int Function(int, int, int, int);
@@ -42,7 +49,7 @@ late SharedPreferences prefs;
 late Map db, course;
 int now() => DateTime.now().millisecondsSinceEpoch;
 void save() {
-  prefs.setString('profile', jsonEncode(db));
+  prefs.setString(scope('profile'), jsonEncode(db));
 }
 
 final notifications = FlutterLocalNotificationsPlugin();
@@ -51,7 +58,7 @@ Future<void> main() async {
   arcade = jsonDecode(await rootBundle.loadString('assets/arcade.json'));
   prefs = await SharedPreferences.getInstance();
   course = jsonDecode(await rootBundle.loadString('assets/course.json'));
-  db = jsonDecode(prefs.getString('profile') ?? '{}');
+  db = jsonDecode(prefs.getString(scope('profile')) ?? '{}');
   await notifications.initialize(
     settings: const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -66,7 +73,9 @@ Future<void> main() async {
           brightness: Brightness.dark,
         ),
       ),
-      home: const Quest(),
+      home: prefs.getBool('accounts') == true || db.isEmpty
+          ? const Accounts()
+          : const Quest(),
     ),
   );
 }
@@ -82,6 +91,13 @@ class _Quest extends State<Quest> with WidgetsBindingObserver {
       login = TextEditingController(),
       password = TextEditingController(),
       secret = TextEditingController();
+  int scene = 0,
+      phase = 0,
+      strikes = 0,
+      budget = 220,
+      preference = 2,
+      preview = 0;
+  bool flip = false, editing = false;
   Cloud? link;
   Conflict? resolving;
   bool syncing = false;
@@ -476,6 +492,14 @@ class _Quest extends State<Quest> with WidgetsBindingObserver {
 
   List<Widget> body() {
     switch (page) {
+      case 'Plan':
+        return planner();
+      case 'League':
+        return league();
+      case 'Worlds':
+        return worldView();
+      case 'Scene':
+        return episode();
       case 'Cloud':
         return cloudView();
       case 'Arcade':
@@ -615,7 +639,27 @@ class _Quest extends State<Quest> with WidgetsBindingObserver {
     return [
       const SizedBox(height: 15),
       tag('Berlin  /  $L  ·  intensive'),
-      text('Guten Tag, Abhi.', 32, Colors.white, FontWeight.bold),
+      text(
+        'Guten Tag${learner.isEmpty ? '' : ', $learner'}.',
+        32,
+        Colors.white,
+        FontWeight.bold,
+      ),
+      Wrap(
+        spacing: 7,
+        children: [
+          for (final e in [
+            ('Worlds', Icons.explore),
+            ('Plan', Icons.calendar_month),
+            ('League', Icons.emoji_events),
+          ])
+            ActionChip(
+              avatar: Icon(e.$2, size: 16, color: mint),
+              label: Text(e.$1),
+              onPressed: () => go(e.$1),
+            ),
+        ],
+      ),
       glass([
         tag('Next training session'),
         title(g['title']),
@@ -633,6 +677,7 @@ class _Quest extends State<Quest> with WidgetsBindingObserver {
           go('Lesson');
         }, true),
       ], bright: true),
+      ...hub(),
       ...dashboard(),
       title('Training desk'),
       row(
@@ -1448,6 +1493,25 @@ class _Quest extends State<Quest> with WidgetsBindingObserver {
 
   List<Widget> settings() => [
     title('Training settings'),
+    row(
+      Icons.person_outline,
+      learner.isEmpty ? 'Sign up or log in' : 'Log out · $learner',
+      'Guest and registered progress stay separate',
+      () async {
+        if (syncing || busy || recording) {
+          msg('Wait for the current action to finish.');
+          return;
+        }
+        syncTimer?.cancel();
+        link = null;
+        save();
+        if (mounted)
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const Accounts()),
+            (_) => false,
+          );
+      },
+    ),
     row(
       Icons.cloud_sync_outlined,
       'Cloud sync',

@@ -1,6 +1,6 @@
-# DeutschQuest Android 1.1
+# DeutschQuest Android 1.2
 
-Install DeutschQuest-1.1.apk over the matching v1 build. This is a sideload build for arm64-v8a and x86_64. Keep the old app installed to preserve its data. See HANDOFF.md for project history, validation and next tasks, and EVALUATOR.md for scoring and build instructions.
+Install DeutschQuest-1.2.apk over the matching v1 build. This is a sideload build for arm64-v8a and x86_64. Keep the old app installed to preserve its data. See HANDOFF.md for project history, validation and next tasks, and EVALUATOR.md for scoring and build instructions.
 
 ## Training
 
@@ -24,3 +24,10 @@ Install a German system voice. Enter your own Gemini API key in Settings for the
 ## Verification
 
 From this folder run the host Rust build described in EVALUATOR.md, then flutter pub get, flutter test and sh tool/test_sync.sh. The last command needs OpenSSL and Dart. It uses an ephemeral loopback HTTPS fixture. It does not require a cloud account.
+## What's new in 1.2
+
+Use the sliders on Today to sign up, log in or log out. A fresh installation offers guest access and local device accounts. Your 1.1 profile stays under Guest. New usernames start empty. A device login cannot recover a forgotten password or retrieve a profile on another device. Connect the same WebDAV vault to transfer progress. Use separate folders and recovery keys for different people. Reminders are shared by the Android installation.
+
+- Worlds opens six sequential adventures. Listen to each clue or reveal its transcript. Choose a response, then supply the missing word. Every fourth scene ends with sentence reconstruction and a choice of epilogue. Tap the skyline icon after clearing the first stop in each world to equip a souvenir. Each first clear counts toward the assessment gate. The story starts at A1 independently of the selected training level.
+- Plan sets a 30–300 minute budget and a preferred skill. Start today and tap a block to train at that day's level. Days 1–28 cover A1 and days 29–60 cover A2. The calendar previews the full schedule. Extra minutes go toward weak test skills, missed work or grammar. Block minutes are recommendations. The calendar stays on day 60 after the deadline.
+- League opens a monthly, opt-in solo competition against seven simulated rivals. Earn points for the first successful round per activity each day. The third distinct win adds a bonus. Past season totals stay in your profile. Disable scoring with the switch below the standings.

@@ -87,6 +87,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Exam centre'), findsOneWidget);
       final profile = jsonEncode(app.db);
+      Future<void> hit(String label) async {
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, label))
+            .onPressed!();
+        await tester.pumpAndSettle();
+      }
+
+      state.go('League');
+      await tester.pumpAndSettle();
+      await hit('Join this season');
+      state.go('Plan');
+      await tester.pumpAndSettle();
+      await hit('Start today');
+      expect(find.text('Day 1 · A1'), findsOneWidget);
+      for (int d = 1; d <= 60; d++) {
+        state.preview = d;
+        state.refresh();
+        await tester.pumpAndSettle();
+        expect(find.text('Day $d · ${d <= 28 ? "A1" : "A2"}'), findsOneWidget);
+      }
+      state.go('Worlds');
+      await tester.pumpAndSettle();
+      for (int n = 0; n < 24; n++) {
+        app.db['last'] = state.count;
+        state.scene = n;
+        state.phase = 0;
+        state.go('Scene');
+        await tester.pumpAndSettle();
+        final s = app.scenes[n];
+        await hit(s[3]);
+        expect(state.phase, 0);
+        await hit(s[2]);
+        state.field.text = n % 4 == 3 ? app.finales[n ~/ 4][1] : s[5];
+        await hit('Submit');
+        expect(app.db['story'], n + 1);
+        if (n % 4 == 3) await hit(app.finales[n ~/ 4][3]);
+      }
+      expect(app.db['seasons'].values.first['points'], 14);
+      expect(app.db['xp'], (jsonDecode(profile)['xp'] ?? 0) + 1170);
+      app.db = jsonDecode(profile);
+
       for (String l in app.levels) {
         // Same 7/8 total, different evidence of independent production.
         for (final miss in [0, 4]) {

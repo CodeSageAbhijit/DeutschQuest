@@ -85,6 +85,8 @@ extension Play on _Quest {
   }
 
   void recordDay(String type, bool ok, int n) {
+    earnSeason(type, ok, n);
+    planRecord(type, ok);
     var d = events[dayAt()] ??= <String, dynamic>{'correct': 0};
     d['correct'] += n;
     if (ok) {

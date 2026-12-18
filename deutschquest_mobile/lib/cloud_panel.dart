@@ -28,7 +28,7 @@ Map syncProfile() {
 extension CloudPanel on _Quest {
   Future<void> initCloud() async {
     try {
-      final stored = await vault.read(key: 'dq-cloud');
+      final stored = await vault.read(key: scope('dq-cloud'));
       if (stored != null && mounted) {
         link = Cloud.load(jsonDecode(stored));
         cloudStatus = 'Connected';
@@ -77,7 +77,7 @@ extension CloudPanel on _Quest {
     cloudStatus = 'Syncing…';
     refresh();
     try {
-      var base = prefs.getString('cloudBase');
+      var base = prefs.getString(scope('cloudBase'));
       var output = await server.exchange(
         local,
         base,
@@ -111,11 +111,11 @@ extension CloudPanel on _Quest {
         };
         db = {...output, ...device};
         chapter = rank * 8;
-        await prefs.setString('profile', jsonEncode(db));
+        await prefs.setString(scope('profile'), jsonEncode(db));
         if (locked) page = 'Checkpoint';
       }
       resolving = null;
-      await prefs.setString('cloudBase', await Cloud.digest(output));
+      await prefs.setString(scope('cloudBase'), await Cloud.digest(output));
       cloudStatus = 'Synced at ${DateTime.now().toString().substring(11, 16)}';
     } on Conflict catch (c) {
       resolving = c;
@@ -139,8 +139,8 @@ extension CloudPanel on _Quest {
     };
     try {
       var server = Cloud.load(settings);
-      await vault.write(key: 'dq-cloud', value: jsonEncode(settings));
-      await prefs.remove('cloudBase');
+      await vault.write(key: scope('dq-cloud'), value: jsonEncode(settings));
+      await prefs.remove(scope('cloudBase'));
       link = server;
       resolving = null;
       password.clear();
@@ -156,8 +156,8 @@ extension CloudPanel on _Quest {
 
   Future<void> disconnectCloud() async {
     try {
-      await vault.delete(key: 'dq-cloud');
-      await prefs.remove('cloudBase');
+      await vault.delete(key: scope('dq-cloud'));
+      await prefs.remove(scope('cloudBase'));
       link = null;
       resolving = null;
       cloudStatus = 'Disconnected · both copies retained';
@@ -225,7 +225,7 @@ extension CloudPanel on _Quest {
           ] else
             button('Sync now', synchronize, true),
           button('Show recovery key', () async {
-            var value = await vault.read(key: 'dq-cloud');
+            var value = await vault.read(key: scope('dq-cloud'));
             if (value != null && mounted) {
               showDialog(
                 context: context,
