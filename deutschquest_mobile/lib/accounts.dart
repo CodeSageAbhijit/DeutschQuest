@@ -3,13 +3,14 @@ part of 'main.dart';
 String learner = '';
 String scope(String k) => learner.isEmpty ? k : '$k/$learner';
 
-Future<String> verifier(String pass, List<int> salt) async {
-  final key = await crypto.Pbkdf2(
-    macAlgorithm: crypto.Hmac.sha256(),
-    iterations: 600000,
-    bits: 256,
-  ).deriveKey(secretKey: crypto.SecretKey(utf8.encode(pass)), nonce: salt);
-  return base64Encode(await key.extractBytes());
+Future<String> verifier(String password, List<int> salt) async {
+  const channel = MethodChannel('quest/identity');
+  final hash = await channel.invokeMethod<String>('derive', [
+    password,
+    base64Encode(salt),
+  ]);
+  if (hash == null) throw 'Device did not return a password verifier.';
+  return hash;
 }
 
 class Accounts extends StatefulWidget {
@@ -53,7 +54,7 @@ class _Accounts extends State<Accounts> {
         final salt = stored == null
             ? List.generate(16, (_) => random.nextInt(256))
             : base64Decode(stored.split('.').first);
-        final hash = await Isolate.run(() => verifier(raw, salt));
+        final hash = await verifier(raw, salt);
         if (register) {
           await vault.write(key: id, value: '${base64Encode(salt)}.$hash');
           await prefs.setBool('accounts', true);
@@ -72,8 +73,10 @@ class _Accounts extends State<Accounts> {
           .pushReplacement(MaterialPageRoute(builder: (_) => const Quest()));
     } on String catch (e) {
       error = e;
-    } catch (_) {
-      error = 'Device storage unavailable. Try again.';
+    } on PlatformException catch (e) {
+      error = 'Device operation failed (${e.code}). Try again.';
+    } catch (e) {
+      error = 'Account unavailable (${e.runtimeType}). Try again.';
     } finally {
       if (mounted) setState(() => working = false);
     }

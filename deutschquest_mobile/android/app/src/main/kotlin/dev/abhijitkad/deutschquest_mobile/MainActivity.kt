@@ -10,6 +10,22 @@ class MainActivity : FlutterActivity() {
     private var player: MediaPlayer? = null
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "quest/identity").setMethodCallHandler { call, result ->
+            if (call.method != "derive") { result.notImplemented(); return@setMethodCallHandler }
+            val args = call.arguments as List<*>
+            kotlin.concurrent.thread {
+                try {
+                    val salt = android.util.Base64.decode(args[1] as String, android.util.Base64.NO_WRAP)
+                    val spec = javax.crypto.spec.PBEKeySpec((args[0] as String).toCharArray(),salt,600000,256)
+                    val hash = try {
+                        javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+                    } finally { spec.clearPassword() }
+                    val encoded = android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP)
+                    hash.fill(0)
+                    runOnUiThread { result.success(encoded) }
+                } catch (_:Exception) {runOnUiThread { result.error("derive","Password verification unavailable",null) }}
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "quest/playback").setMethodCallHandler { call, result ->
             if (call.method != "play") { result.notImplemented(); return@setMethodCallHandler }
             val file = File(cacheDir, "shadow.wav")
